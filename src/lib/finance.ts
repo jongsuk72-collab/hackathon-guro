@@ -1,6 +1,8 @@
 import raw from "@/data/finance-2026.json";
 import {
   customerMargins,
+  groupMargins,
+  SEGMENT_LABELS,
   monthlySeries,
   ratio,
   summarize,
@@ -13,24 +15,60 @@ import {
 export const CUSTOMERS = ["BTL", "HKC"] as const;
 export type Customer = (typeof CUSTOMERS)[number];
 
-/** 대납료·영세율이 비용에 섞여 비율 해석에 주의가 필요한 업체 */
-export const PASS_THROUGH_CUSTOMERS: readonly string[] = ["HKC"];
 
 export const SOURCE = raw.source;
 
 /** 업체별 거래 시작일 (엑셀 '거래 시작일 (입력)' 칸) */
 export const START_DATES = raw.startDates as Record<Customer, string>;
+
+/** 특정 월·업체·서비스 수치에 대한 설명 (data/finance-config.json의 notes) */
+export interface DataNote {
+  period: string;
+  customer?: string;
+  segment?: string;
+  text: string;
+}
+export const NOTES: DataNote[] = (raw as { notes?: DataNote[] }).notes ?? [];
+
+/** 조건에 맞는 설명 (지정하지 않은 항목은 와일드카드) */
+export const noteFor = (period: string, customer?: string, segment?: string) =>
+  NOTES.filter(
+    (n) =>
+      n.period === period &&
+      (n.customer == null || customer == null || n.customer === customer) &&
+      (n.segment == null || segment == null || n.segment === segment),
+  )
+    .map((n) => n.text)
+    .join(" · ") || null;
 const COMPANY_START = Object.values(START_DATES).sort()[0];
 
-const records: ClosingRecord[] = (raw.records as { period: string; kind: string; amount: number; customer?: string; category?: string }[]).map(
-  (r) => ({
-    period: r.period,
-    kind: r.kind as RecordKind,
-    amount: r.amount,
-    category: r.category ?? (r.kind === "revenue" ? "Sales" : "Expense"),
-    customer: r.customer,
-  }),
+type RawRecord = { period: string; kind: string; amount: number; customer?: string; segment?: string; category?: string };
+
+const records: ClosingRecord[] = (raw.records as RawRecord[]).map((r) => ({
+  period: r.period,
+  kind: r.kind as RecordKind,
+  amount: r.amount,
+  category: r.category ?? (r.kind === "revenue" ? "Sales" : "Expense"),
+  customer: r.customer,
+  segment: r.segment,
+}));
+
+/** 서비스 부문 (데이터에 있는 것만, 정해진 순서) */
+const SEGMENT_ORDER = ["warehouse", "carrier", "customs"];
+export const SEGMENTS = [...new Set(records.map((r) => r.segment).filter((s): s is string => !!s))].sort(
+  (a, b) => (SEGMENT_ORDER.indexOf(a) + 99) % 99 - ((SEGMENT_ORDER.indexOf(b) + 99) % 99),
 );
+export const segmentLabel = (s: string) => SEGMENT_LABELS[s] ?? s;
+
+/** 업체 × 서비스 조합 키 */
+const pairKey = (r: ClosingRecord) => (r.customer && r.segment ? `${r.customer}|${r.segment}` : undefined);
+const pairRows = (rows: ClosingRecord[]) =>
+  groupMargins(rows, pairKey)
+    .filter((g) => g.key !== "미지정")
+    .map((g) => {
+      const [customer, segment] = g.key.split("|");
+      return { ...g, customer, segment, returnOnCost: ratio(g.margin, g.cost) };
+    });
 
 /** 판관비·공통비가 입력되어 있는지 (없으면 영업마진율 = 수익률) */
 export const HAS_SGA = records.some((r) => r.kind === "sga");
@@ -104,6 +142,14 @@ const byCustomer = Object.fromEntries(
   }),
 ) as Record<Customer, (PeriodKpi | null)[]>;
 
+/** 서비스별 월 시리즈 (데이터 없는 달은 null) */
+const bySegment = Object.fromEntries(
+  SEGMENTS.map((s) => {
+    const series = monthlySeries(records.filter((r) => r.segment === s));
+    return [s, PERIODS.map((p) => series.find((x) => x.period === p) ?? null)];
+  }),
+) as Record<string, (MonthlyPoint | null)[]>;
+
 /**
  * 기준월(upTo) 대시보드 데이터.
  * - month / previous: 기준월과 전월 실적
@@ -135,6 +181,23 @@ export function getFinanceDashboard(upTo: string = PERIODS.at(-1)!) {
   // 기준월 업체별 상세
   const monthCustomers = CUSTOMERS.map((c) => ({ customer: c, point: byCustomer[c][index] }));
 
+  // 서비스별: 기준월 / 누계
+  const monthRecords = records.filter((r) => r.period === period);
+  const withRoc = <T extends { margin: number; cost: number }>(g: T) => ({ ...g, returnOnCost: ratio(g.margin, g.cost) });
+  const monthSegments = groupMargins(monthRecords, (r) => r.segment).filter((g) => g.key !== "미지정").map(withRoc);
+  const segments = groupMargins(scoped, (r) => r.segment).filter((g) => g.key !== "미지정").map(withRoc);
+
+  // 업체 × 서비스: 누계(정렬: 수익률 높은 순) + 기준월 값
+  const monthPairs = new Map(pairRows(monthRecords).map((g) => [g.key, g]));
+  const pairs = pairRows(scoped)
+    .map((g) => ({ ...g, month: monthPairs.get(g.key) ?? null }))
+    .sort((a, b) => (b.marginRate ?? -Infinity) - (a.marginRate ?? -Infinity));
+  const lossMakers = pairs.filter((p) => p.margin < 0);
+  // 기준월 단월 적자 조합 (누계는 흑자여도 표시) + 설명
+  const monthLossPairs = [...monthPairs.values()]
+    .filter((g) => g.margin < 0)
+    .map((g) => ({ ...g, note: noteFor(period, g.customer, g.segment) }));
+
   // 누계 범위 내 원가율 최고 월
   const worst = inRange.reduce((a, b) => ((b.cogsRatio ?? 0) > (a.cogsRatio ?? 0) ? b : a));
 
@@ -148,8 +211,14 @@ export function getFinanceDashboard(upTo: string = PERIODS.at(-1)!) {
     cumulative,
     customers,
     worst: { point: worst, index: PERIODS.indexOf(worst.period) },
+    monthSegments,
+    segments,
+    pairs,
+    lossMakers,
+    monthLossPairs,
     total,
     byCustomer,
+    bySegment,
   };
 }
 

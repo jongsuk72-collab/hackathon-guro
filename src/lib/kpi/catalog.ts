@@ -25,6 +25,11 @@ export const KPI_CATALOG: KpiDefinition[] = [
   // 부문별
   { id: "segmentShare", label: "부문별 매출 비중", group: "segment", unit: "percent", formula: "부문 매출 ÷ 전체 매출", higherIsBetter: false, charts: ["donut", "stacked"] },
   { id: "segmentMarginRate", label: "부문별 마진율", group: "segment", unit: "percent", formula: "(부문 매출 − 부문 원가) ÷ 부문 매출", higherIsBetter: true, charts: ["bar"] },
+  // 서비스(창고·운송·통관·컨설팅)
+  { id: "segmentRevenue", label: "서비스별 매출", group: "segment", unit: "currency", formula: "서비스별 매출 합계", higherIsBetter: true, charts: ["donut", "stacked"] },
+  { id: "segmentReturnOnCost", label: "서비스별 비용대비 수익률", group: "segment", unit: "percent", formula: "서비스 이익 ÷ 서비스 비용", higherIsBetter: true, charts: ["bar"] },
+  { id: "pairMarginRate", label: "업체 × 서비스 수익률", group: "segment", unit: "percent", formula: "(업체·서비스 매출 − 비용) ÷ 매출", higherIsBetter: true, charts: ["hbar"] },
+  { id: "lossMakingPairs", label: "적자 업체·서비스", group: "segment", unit: "currency", formula: "누계 이익 < 0 인 업체·서비스 조합", higherIsBetter: false, charts: ["card"] },
   // 성장·안정성
   { id: "revenueMoM", label: "전월 대비 매출 성장률", group: "growth", unit: "percent", formula: "(당월 − 전월) ÷ 전월", higherIsBetter: true, charts: ["card", "line"] },
   { id: "revenueYoY", label: "전년 동월 대비 성장률", group: "growth", unit: "percent", formula: "(당월 − 전년 동월) ÷ 전년 동월", higherIsBetter: true, charts: ["card"] },

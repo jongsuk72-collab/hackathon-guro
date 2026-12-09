@@ -28,9 +28,16 @@
   --series-1: #257de0; /* BTL */
   --series-2: #f47230; /* HKC */
   --series-3: #00b894; /* 전체 */
+  --seg-warehouse: #6a4ce2; /* 창고 */
+  --seg-carrier: #f2a600; /* 운송 */
+  --seg-customs: #ee7fac; /* 통관·컨설팅 */
+  --critical: #dc3c3d;
   --delta-good: #006c10;
   --delta-bad: #dc3c3d;
   --warning: var(--brand-gold);
+  --gauge-fill: var(--series-3);
+  --gauge-track: #c9efe5; /* 같은 계열(aqua)의 옅은 단계 */
+  --part-neutral: #c9ced9; /* 강조하지 않는 조각 */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -53,8 +60,13 @@
     --series-1: #338ced;
     --series-2: #e76624;
     --series-3: #00a888;
+    --seg-warehouse: #9887ef;
+    --seg-carrier: #d28e05;
+    --seg-customs: #e24d8b;
     --delta-good: #53c556;
     --delta-bad: #eb6263;
+    --gauge-track: #123f3a;
+    --part-neutral: #33425f;
   }
 }
 

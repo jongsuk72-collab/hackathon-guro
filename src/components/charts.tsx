@@ -367,3 +367,261 @@ export function SegmentedBar({
     </div>
   );
 }
+
+/* ---------- 도넛 (전체 → 부분, ≤ 4 조각) ---------- */
+
+export interface DonutPart {
+  key: string;
+  label: string;
+  color: string;
+  value: number;
+}
+
+const polar = (cx: number, cy: number, r: number, a: number) => [cx + r * Math.cos(a), cy + r * Math.sin(a)] as const;
+
+/** 시작~끝 각도(라디안, 12시 = -π/2)의 도넛 조각 경로 */
+function arcPath(cx: number, cy: number, r: number, t: number, a0: number, a1: number) {
+  const large = a1 - a0 > Math.PI ? 1 : 0;
+  const [x0, y0] = polar(cx, cy, r, a0);
+  const [x1, y1] = polar(cx, cy, r, a1);
+  const [x2, y2] = polar(cx, cy, r - t, a1);
+  const [x3, y3] = polar(cx, cy, r - t, a0);
+  return `M${x0},${y0} A${r},${r} 0 ${large} 1 ${x1},${y1} L${x2},${y2} A${r - t},${r - t} 0 ${large} 0 ${x3},${y3} Z`;
+}
+
+export function DonutChart({
+  parts,
+  centerLabel,
+  centerValue,
+  unit,
+  ariaLabel,
+}: {
+  parts: DonutPart[];
+  centerLabel: string;
+  centerValue: string;
+  unit: Unit;
+  ariaLabel: string;
+}) {
+  const [hover, setHover] = useState<string | null>(null);
+  const { format } = FORMATS[unit];
+  const total = parts.reduce((s, p) => s + Math.max(p.value, 0), 0);
+  const SIZE = 168;
+  const R = SIZE / 2;
+  const T = 22;
+  const active = parts.find((p) => p.key === hover);
+
+  // 누적 각도 (렌더 중 변수 재할당 없이 계산)
+  const positive = parts.filter((p) => p.value > 0);
+  const segments = positive.map((p, i) => {
+    const before = positive.slice(0, i).reduce((s, q) => s + q.value, 0);
+    const a0 = -Math.PI / 2 + (before / total) * Math.PI * 2;
+    const a1 = a0 + (p.value / total) * Math.PI * 2;
+    return { ...p, a0, a1, share: p.value / total };
+  });
+
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <svg width={SIZE} height={SIZE} role="img" aria-label={ariaLabel} onPointerLeave={() => setHover(null)}>
+        {total === 0 && <circle cx={R} cy={R} r={R - T / 2} fill="none" stroke="var(--grid)" strokeWidth={T} />}
+        {segments.map((s) =>
+          segments.length === 1 ? (
+            <circle key={s.key} cx={R} cy={R} r={R - T / 2} fill="none" stroke={s.color} strokeWidth={T} />
+          ) : (
+            <path
+              key={s.key}
+              d={arcPath(R, R, R, T, s.a0, s.a1)}
+              fill={s.color}
+              stroke="var(--surface-1)"
+              strokeWidth={2}
+              opacity={hover == null || hover === s.key ? 1 : 0.45}
+              onPointerEnter={() => setHover(s.key)}
+              onPointerDown={() => setHover(s.key)}
+            />
+          ),
+        )}
+        <text x={R} y={R - 8} textAnchor="middle" fontSize={11} fill="var(--text-secondary)">
+          {active ? active.label : centerLabel}
+        </text>
+        <text x={R} y={R + 14} textAnchor="middle" fontSize={18} fontWeight={700} fill="var(--text-primary)">
+          {active ? pct(active.value / total) : centerValue}
+        </text>
+      </svg>
+      <ul className="w-full space-y-1 text-xs">
+        {parts.map((p) => (
+          <li
+            key={p.key}
+            className="flex items-center justify-between gap-2"
+            onPointerEnter={() => setHover(p.key)}
+            onPointerLeave={() => setHover(null)}
+          >
+            <span className="flex items-center gap-1.5 text-ink-2">
+              <span aria-hidden className="size-2.5 rounded-sm" style={{ background: p.color }} />
+              {p.label}
+            </span>
+            <span className="tabular-nums text-ink">
+              {format(p.value)} <span className="text-ink-2">· {total ? pct(p.value / total) : "–"}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/* ---------- 속도계 게이지 (비율 하나 + 기준 눈금) ---------- */
+
+export function Gauge({
+  value,
+  label,
+  reference,
+  referenceLabel,
+  min = 0,
+  max = 1,
+  caption,
+}: {
+  value: number | null;
+  label: string;
+  /** 비교 기준 눈금 (예: 누계 값) */
+  reference?: number | null;
+  referenceLabel?: string;
+  min?: number;
+  max?: number;
+  caption?: string;
+}) {
+  const W = 200;
+  const R = 82;
+  const T = 16;
+  const cx = W / 2;
+  const cy = R + 8;
+  const clamp = (v: number) => Math.min(Math.max((v - min) / (max - min), 0), 1);
+  // 왼쪽(π) → 오른쪽(2π) 반원
+  const ang = (v: number) => Math.PI + clamp(v) * Math.PI;
+  const arc = (a0: number, a1: number) => {
+    const [x0, y0] = polar(cx, cy, R - T / 2, a0);
+    const [x1, y1] = polar(cx, cy, R - T / 2, a1);
+    return `M${x0},${y0} A${R - T / 2},${R - T / 2} 0 0 1 ${x1},${y1}`;
+  };
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => min + f * (max - min));
+
+  return (
+    <figure className="flex min-w-0 flex-col items-center">
+      <svg viewBox={`0 0 ${W} ${cy + 30}`} className="h-auto w-full max-w-[200px]" role="img" aria-label={`${label} ${pct(value)}${reference != null ? `, ${referenceLabel} ${pct(reference)}` : ""}`}>
+        {/* 트랙(같은 계열의 옅은 단계) */}
+        <path d={arc(Math.PI, 2 * Math.PI)} fill="none" stroke="var(--gauge-track)" strokeWidth={T} strokeLinecap="round" />
+        {value != null && value > min && (
+          <path d={arc(Math.PI, ang(value))} fill="none" stroke="var(--gauge-fill)" strokeWidth={T} strokeLinecap="round" />
+        )}
+        {/* 눈금 */}
+        {ticks.map((t) => {
+          const [x0, y0] = polar(cx, cy, R + 3, ang(t));
+          const [x1, y1] = polar(cx, cy, R + 7, ang(t));
+          return <line key={t} x1={x0} y1={y0} x2={x1} y2={y1} stroke="var(--axis)" strokeWidth={1} />;
+        })}
+        {/* 기준(누계) 눈금 */}
+        {reference != null && (
+          <g>
+            {(() => {
+              const [x0, y0] = polar(cx, cy, R - T - 3, ang(reference));
+              const [x1, y1] = polar(cx, cy, R + 3, ang(reference));
+              return <line x1={x0} y1={y0} x2={x1} y2={y1} stroke="var(--text-primary)" strokeWidth={2} strokeLinecap="round" />;
+            })()}
+          </g>
+        )}
+        {/* 바늘 */}
+        {value != null && (
+          <g>
+            {(() => {
+              const [x, y] = polar(cx, cy, R - T - 8, ang(value));
+              return <line x1={cx} y1={cy} x2={x} y2={y} stroke="var(--text-primary)" strokeWidth={2.5} strokeLinecap="round" />;
+            })()}
+            <circle cx={cx} cy={cy} r={5} fill="var(--text-primary)" stroke="var(--surface-1)" strokeWidth={2} />
+          </g>
+        )}
+        <text x={cx - R + T / 2} y={cy + 18} textAnchor="middle" fontSize={10} fill="var(--text-secondary)">
+          {pct(min, 0)}
+        </text>
+        <text x={cx + R - T / 2} y={cy + 18} textAnchor="middle" fontSize={10} fill="var(--text-secondary)">
+          {pct(max, 0)}
+        </text>
+      </svg>
+      <figcaption className="-mt-2 text-center">
+        <p className="text-2xl font-semibold">{pct(value)}</p>
+        <p className="text-xs font-medium">{label}</p>
+        {reference != null && (
+          <p className="mt-0.5 flex items-center justify-center gap-1 text-[11px] text-ink-2">
+            <span aria-hidden className="inline-block h-2.5 w-0.5 rounded-full bg-ink" />
+            {referenceLabel} {pct(reference)}
+          </p>
+        )}
+        {caption && <p className="text-[11px] text-ink-2">{caption}</p>}
+      </figcaption>
+    </figure>
+  );
+}
+
+/* ---------- 수익률 막대 목록 (음수 지원, 0 기준선) ---------- */
+
+export interface MarginRow {
+  key: string;
+  label: string;
+  sublabel?: string;
+  color: string;
+  /** 비율 (0.35 = 35%) */
+  value: number | null;
+  /** 오른쪽에 함께 보일 금액 텍스트 */
+  amount: string;
+  /** 보조 정보 (예: 이번 달 값) */
+  note?: string;
+  /** 수치에 대한 설명 (예: 미정산분 반영) */
+  annotation?: string | null;
+}
+
+export function MarginBars({ rows, ariaLabel }: { rows: MarginRow[]; ariaLabel: string }) {
+  const values = rows.map((r) => r.value ?? 0);
+  const min = Math.min(0, ...values);
+  const max = Math.max(0, ...values);
+  const span = max - min || 1;
+  const zero = (-min / span) * 100; // 0 기준선 위치(%)
+
+  return (
+    <ul className="flex flex-col gap-3" aria-label={ariaLabel}>
+      {rows.map((r) => {
+        const v = r.value ?? 0;
+        const negative = v < 0;
+        const left = negative ? zero - (-v / span) * 100 : zero;
+        const width = (Math.abs(v) / span) * 100;
+        return (
+          <li key={r.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+            <span className="flex min-w-0 items-center gap-1.5 text-sm">
+              <span aria-hidden className="size-2.5 shrink-0 rounded-sm" style={{ background: r.color }} />
+              <span className="truncate font-medium">{r.label}</span>
+              {r.sublabel && <span className="shrink-0 text-xs text-ink-2">{r.sublabel}</span>}
+              {negative && (
+                <span className="shrink-0 rounded px-1 text-[10px] font-semibold text-white" style={{ background: "var(--critical)" }}>
+                  ▼ 적자
+                </span>
+              )}
+            </span>
+            <span className="text-right text-sm font-semibold tabular-nums">{r.value == null ? "–" : pct(r.value)}</span>
+            <div className="relative col-span-2 h-2.5 rounded-full" style={{ background: "var(--grid)" }}>
+              <span aria-hidden className="absolute inset-y-[-3px] w-px" style={{ left: `${zero}%`, background: "var(--axis)" }} />
+              <span
+                className="absolute inset-y-0 rounded-full"
+                style={{ left: `${left}%`, width: `${width}%`, background: r.color }}
+              />
+            </div>
+            <span className="col-span-2 flex justify-between text-[11px] text-ink-2 tabular-nums">
+              <span>{r.amount}</span>
+              {r.note && <span>{r.note}</span>}
+            </span>
+            {r.annotation && (
+              <span className="col-span-2 text-[11px] font-medium" style={{ color: "var(--text-primary)" }}>
+                ※ {r.annotation}
+              </span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

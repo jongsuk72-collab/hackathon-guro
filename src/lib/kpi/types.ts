@@ -1,8 +1,8 @@
 /** 계정 구분: 매출 / 매출원가(직접원가) / 판관비(간접비) */
 export type RecordKind = "revenue" | "cogs" | "sga";
 
-/** 사업 부문 */
-export type Segment = "warehouse" | "customs" | "chemical" | "consulting";
+/** 서비스 부문 (엑셀 업체 블록의 들여쓴 행) */
+export type Segment = "warehouse" | "carrier" | "customs" | (string & {});
 
 export type ClosingStatus = "open" | "closed";
 
@@ -72,9 +72,8 @@ export interface KpiDefinition {
   charts: ChartKind[];
 }
 
-export const SEGMENT_LABELS: Record<Segment, string> = {
-  warehouse: "위험물 창고 운영",
-  customs: "통관",
-  chemical: "화학제품 유통",
-  consulting: "물류 컨설팅",
+export const SEGMENT_LABELS: Record<string, string> = {
+  warehouse: "창고",
+  carrier: "운송",
+  customs: "통관·컨설팅",
 };

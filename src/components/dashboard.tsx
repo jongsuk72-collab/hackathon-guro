@@ -1,8 +1,19 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { Legend, LineChart, SegmentedBar, StackedColumnChart } from "@/components/charts";
-import { CUSTOMERS, getFinanceDashboard, HAS_SGA, PASS_THROUGH_CUSTOMERS, PERIODS, SOURCE, START_DATES } from "@/lib/finance";
+import { DonutChart, Gauge, Legend, LineChart, MarginBars, SegmentedBar, StackedColumnChart } from "@/components/charts";
+import {
+  CUSTOMERS,
+  getFinanceDashboard,
+  HAS_SGA,
+  PERIODS,
+  NOTES,
+  noteFor,
+  SEGMENTS,
+  segmentLabel,
+  SOURCE,
+  START_DATES,
+} from "@/lib/finance";
 import { krw, krwCompact, monthLabel, pct, signedPct, signedPp } from "@/lib/format";
 
 const days = (n: number | null | undefined) => (n ? `${n}일` : "–");
@@ -17,8 +28,9 @@ const COLOR: Record<string, string> = {
   전체: "var(--series-3)",
 };
 
-const isPassThrough = (c: string) => PASS_THROUGH_CUSTOMERS.includes(c);
-const passLabel = (c: string) => (isPassThrough(c) ? `${c} (대납료 포함)` : c);
+/** 서비스 색: 업체 색(파랑·주황)과 겹치지 않는 팔레트 칸 */
+const SEG_COLOR = (s: string) => `var(--seg-${s}, var(--text-secondary))`;
+
 const diff = (a: number | null | undefined, b: number | null | undefined) => (a == null || b == null ? null : a - b);
 
 export function Dashboard() {
@@ -87,53 +99,35 @@ export function Dashboard() {
         </div>
       </nav>
 
-      {/* 누계 요약 */}
-      <Card>
-        <p className="text-sm text-ink-2">누계 이익 ({range})</p>
-        <p className="mt-1 text-5xl font-semibold tracking-tight">{krwCompact(cumulative.grossProfit)}원</p>
-        <p className="mt-1 text-xs tabular-nums text-ink-2">{krw(cumulative.grossProfit)}</p>
-        <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">
-          <Stat label="누계 매출" value={`${krwCompact(cumulative.revenue)}원`} />
-          <Stat label="누계 비용" value={`${krwCompact(cumulative.totalCost)}원`} />
-          <Stat label="누계 수익률" value={pct(cumulative.grossMargin)} />
-          <Stat label="누계 원가율" value={pct(cumulative.cogsRatio)} />
-          <Stat label="비용대비 수익률" value={pct(cumulative.returnOnCost)} hint="이익 ÷ 비용" />
-          <Stat label="영업마진율" value={pct(cumulative.operatingMargin)} hint={SGA_NOTE} />
-          <Stat label="일평균 이익" value={krwOrDash(cumulative.dailyProfit)} hint="이익 ÷ 운영일수" />
-          <Stat label="운영일수" value={days(cumulative.days)} hint={`${startLabel(START_DATES.BTL)} 시작`} />
-        </dl>
-      </Card>
-
-      {/* 기준월 실적 */}
+      {/* 1. 기준월 실적 (가장 먼저) */}
       <Card title={`${sel} 실적`} subtitle={prevLabel ? `${prevLabel} 대비` : "첫 달 (비교 대상 없음)"}>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">
+        <p className="text-sm text-ink-2">{sel} 이익</p>
+        <p className="mt-1 text-5xl font-semibold tracking-tight">{krwCompact(month.grossProfit)}원</p>
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-ink-2">
+          <span className="tabular-nums">{krw(month.grossProfit)}</span>
+          {previous && (
+            <Delta
+              value={month.grossProfit - previous.grossProfit}
+              text={`${signedPct(previous.grossProfit ? month.grossProfit / previous.grossProfit - 1 : null)} (${prevLabel} 대비)`}
+              higherIsBetter
+            />
+          )}
+        </p>
+        <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">
           <Stat
             label="매출"
             value={`${krwCompact(month.revenue)}원`}
             delta={previous && <Delta value={month.revenueMoM} text={signedPct(month.revenueMoM)} higherIsBetter />}
           />
           <Stat
-            label="이익"
-            value={`${krwCompact(month.grossProfit)}원`}
+            label="비용"
+            value={`${krwCompact(month.totalCost)}원`}
             delta={
               previous && (
                 <Delta
-                  value={month.grossProfit - previous.grossProfit}
-                  text={signedPct(previous.grossProfit ? month.grossProfit / previous.grossProfit - 1 : null)}
-                  higherIsBetter
-                />
-              )
-            }
-          />
-          <Stat
-            label="수익률"
-            value={pct(month.grossMargin)}
-            delta={
-              previous && (
-                <Delta
-                  value={diff(month.grossMargin, previous.grossMargin)}
-                  text={signedPp(diff(month.grossMargin, previous.grossMargin))}
-                  higherIsBetter
+                  value={diff(month.totalCost, previous.totalCost)}
+                  text={signedPct(change(month.totalCost, previous.totalCost))}
+                  higherIsBetter={false}
                 />
               )
             }
@@ -152,21 +146,9 @@ export function Dashboard() {
             }
           />
           <Stat
-            label="비용대비 수익률"
-            value={pct(month.returnOnCost)}
-            delta={
-              previous && (
-                <Delta
-                  value={diff(month.returnOnCost, previous.returnOnCost)}
-                  text={signedPp(diff(month.returnOnCost, previous.returnOnCost))}
-                  higherIsBetter
-                />
-              )
-            }
-          />
-          <Stat
             label="영업마진율"
             value={pct(month.operatingMargin)}
+            hint={SGA_NOTE}
             delta={
               previous && (
                 <Delta
@@ -190,16 +172,86 @@ export function Dashboard() {
               )
             }
           />
-          <Stat label="운영일수" value={days(month.days)} hint={`일평균 매출 ${krwOrDash(month.dailyRevenue)}`} />
+          <Stat label="일평균 매출" value={krwOrDash(month.dailyRevenue)} />
+          <Stat label="운영일수" value={days(month.days)} />
         </dl>
+      </Card>
 
-        {/* 기준월 업체별 상세 */}
-        <h3 className="mt-6 mb-1 text-sm font-semibold">{sel} 업체별 상세</h3>
+      {/* 2. 누계 실적 (기준월 실적 바로 아래) */}
+      <Card title={`누계 실적 (${range})`} subtitle={`${startLabel(START_DATES.BTL)} 거래 시작 이후 ${sel}까지`}>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">
+          <Stat label="누계 이익" value={`${krwCompact(cumulative.grossProfit)}원`} hint={krw(cumulative.grossProfit)} />
+          <Stat label="누계 매출" value={`${krwCompact(cumulative.revenue)}원`} />
+          <Stat label="누계 비용" value={`${krwCompact(cumulative.totalCost)}원`} />
+          <Stat label="누계 수익률" value={pct(cumulative.grossMargin)} />
+          <Stat label="누계 원가율" value={pct(cumulative.cogsRatio)} />
+          <Stat label="비용대비 수익률" value={pct(cumulative.returnOnCost)} hint="이익 ÷ 비용" />
+          <Stat label="영업마진율" value={pct(cumulative.operatingMargin)} hint={SGA_NOTE} />
+          <Stat label="일평균 이익" value={krwOrDash(cumulative.dailyProfit)} hint={`운영 ${days(cumulative.days)}`} />
+        </dl>
+      </Card>
+
+      {/* 3. 기준월 수익성 계기판 */}
+      <Card title={`${sel} 수익성 계기판`} subtitle={`세로 눈금은 ${range} 누계 값 · 바늘이 눈금보다 오른쪽이면 평균 이상`}>
+        <div className="grid grid-cols-2 gap-2">
+          <Gauge
+            label="수익률"
+            value={month.grossMargin}
+            reference={cumulative.grossMargin}
+            referenceLabel="누계"
+            caption="이익 ÷ 매출"
+          />
+          <Gauge
+            label="비용대비 수익률"
+            value={month.returnOnCost}
+            reference={cumulative.returnOnCost}
+            referenceLabel="누계"
+            caption="이익 ÷ 비용"
+          />
+        </div>
+      </Card>
+
+      {/* 4. 기준월 매출 구성 도넛 */}
+      <Card title={`${sel} 매출 구성`} subtitle="조각이나 항목에 손가락을 대면 비중이 보입니다">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+          <div>
+            <p className="mb-2 text-center text-xs font-medium text-ink-2">업체별 매출</p>
+            <DonutChart
+              ariaLabel={`${sel} 업체별 매출 비중 도넛 차트`}
+              centerLabel="매출 합계"
+              centerValue={`${krwCompact(month.revenue)}원`}
+              unit="krw"
+              parts={d.monthCustomers.map(({ customer, point }) => ({
+                key: customer,
+                label: customer,
+                color: COLOR[customer],
+                value: point?.revenue ?? 0,
+              }))}
+            />
+          </div>
+          <div>
+            <p className="mb-2 text-center text-xs font-medium text-ink-2">매출 = 비용 + 이익</p>
+            <DonutChart
+              ariaLabel={`${sel} 매출 대비 비용과 이익 도넛 차트`}
+              centerLabel="수익률"
+              centerValue={pct(month.grossMargin)}
+              unit="krw"
+              parts={[
+                { key: "profit", label: "이익", color: "var(--series-3)", value: Math.max(month.grossProfit, 0) },
+                { key: "cost", label: "비용", color: "var(--part-neutral)", value: month.totalCost },
+              ]}
+            />
+          </div>
+        </div>
+      </Card>
+
+      {/* 5. 기준월 업체별 상세 */}
+      <Card title={`${sel} 업체별 상세`} subtitle={prevLabel ? `매출 증감은 ${prevLabel} 대비` : undefined}>
         <Table
           minWidth={860}
           head={["업체", "매출", "비용", "이익", "수익률", "원가율", "비용대비 수익률", "운영일수", "일평균 이익", "매출 증감"]}
           rows={d.monthCustomers.map(({ customer, point }) => [
-            <Name key="n" color={COLOR[customer]} name={customer} note={isPassThrough(customer) ? "대납료 포함" : undefined} />,
+            <Name key="n" color={COLOR[customer]} name={customer} />,
             point ? krw(point.revenue) : "거래 없음",
             point ? krw(point.cogs) : "–",
             point ? krw(point.grossProfit) : "–",
@@ -228,26 +280,140 @@ export function Dashboard() {
           {CUSTOMERS.map((c) => `${c} ${startLabel(START_DATES[c])}`).join(", ")})부터 달력 기준입니다. 합계는 회사 운영일수
           기준입니다.
         </p>
+        <Notes notes={NOTES.filter((n) => n.period === d.period)} />
       </Card>
 
-      {/* 인사이트 (누계 범위 기준) */}
-      {d.index > 0 && (
-        <div className="flex gap-2.5 rounded-xl border border-line bg-surface p-4 text-sm">
-          <span aria-hidden className="mt-0.5 text-base leading-none" style={{ color: "var(--warning)" }}>
-            ▲
-          </span>
-          <p>
-            <span className="font-semibold">
-              {range} 중 {monthLabel(d.worst.point.period)} 원가율이 {pct(d.worst.point.cogsRatio)}로 가장 높음
-            </span>
-            <span className="text-ink-2">
-              {" "}
-              ({CUSTOMERS.map((c) => `${c} ${pct(d.byCustomer[c][d.worst.index]?.cogsRatio)}`).join(", ")}). HKC는 비용에
-              대납료·영세율 항목이 섞여 있어 비율보다 이익 금액 추이를 함께 보세요.
-            </span>
-          </p>
+      {/* 6. 기준월 서비스별 실적 */}
+      <Card title={`${sel} 서비스별 실적`} subtitle="창고 · 운송 · 통관·컨설팅 (업체 합산)">
+        <div className="grid grid-cols-1 items-start gap-6 sm:grid-cols-[200px_minmax(0,1fr)]">
+          <DonutChart
+            ariaLabel={`${sel} 서비스별 매출 비중 도넛 차트`}
+            centerLabel="매출 합계"
+            centerValue={`${krwCompact(month.revenue)}원`}
+            unit="krw"
+            parts={SEGMENTS.map((s) => ({
+              key: s,
+              label: segmentLabel(s),
+              color: SEG_COLOR(s),
+              value: d.monthSegments.find((g) => g.key === s)?.revenue ?? 0,
+            }))}
+          />
+          <Table
+            minWidth={520}
+            head={["서비스", "매출", "비용", "이익", "수익률", "비용대비 수익률"]}
+            rows={SEGMENTS.map((s) => {
+              const g = d.monthSegments.find((x) => x.key === s);
+              return [
+                <Name key="n" color={SEG_COLOR(s)} name={segmentLabel(s)} />,
+                g ? krw(g.revenue) : "거래 없음",
+                g ? krw(g.cost) : "–",
+                g ? <Signed key="m" value={g.margin} /> : "–",
+                pct(g?.marginRate),
+                pct(g?.returnOnCost),
+              ];
+            })}
+          />
         </div>
-      )}
+        <Notes notes={NOTES.filter((n) => n.period === d.period && n.segment)} />
+      </Card>
+
+      {/* 7. 업체 × 서비스 수익률 (누계, 기준월 값 병기) */}
+      <Card title="업체 × 서비스 수익률" subtitle={`${range} 누계 · 수익률 높은 순 · 오른쪽 아래는 ${sel} 값`}>
+        <MarginBars
+          ariaLabel="업체와 서비스 조합별 누계 수익률"
+          rows={d.pairs.map((p) => ({
+            key: p.key,
+            label: `${p.customer} · ${segmentLabel(p.segment)}`,
+            color: SEG_COLOR(p.segment),
+            value: p.marginRate,
+            amount: `이익 ${krw(p.margin)} / 매출 ${krwCompact(p.revenue)}원`,
+            note: p.month ? `${sel} ${pct(p.month.marginRate)}` : `${sel} 거래 없음`,
+            annotation: p.month ? noteFor(d.period, p.customer, p.segment) : null,
+          }))}
+        />
+        <div className="mt-4">
+          <Legend items={SEGMENTS.map((s) => ({ label: segmentLabel(s), color: SEG_COLOR(s) }))} />
+        </div>
+      </Card>
+
+      {/* 8. 인사이트 (누계 범위 기준) */}
+      <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 text-sm">
+        {d.monthLossPairs.map((p) => (
+          <div key={`m-${p.key}`} className="flex gap-2.5">
+            <span aria-hidden className="mt-0.5 text-base leading-none" style={{ color: "var(--critical)" }}>
+              ▼
+            </span>
+            <p>
+              <span className="font-semibold">
+                {sel} 단월 적자: {p.customer} {segmentLabel(p.segment)} {krw(p.margin)} (수익률 {pct(p.marginRate)})
+              </span>
+              <span className="text-ink-2">
+                {" "}
+                · 매출 {krw(p.revenue)} &lt; 비용 {krw(p.cost)}.
+              </span>
+              {p.note && <span className="font-medium"> {p.note}.</span>}
+            </p>
+          </div>
+        ))}
+        {d.lossMakers.map((p) => (
+          <div key={p.key} className="flex gap-2.5">
+            <span aria-hidden className="mt-0.5 text-base leading-none" style={{ color: "var(--critical)" }}>
+              ▼
+            </span>
+            <p>
+              <span className="font-semibold">
+                적자: {p.customer} {segmentLabel(p.segment)} 누계 {krw(p.margin)} (수익률 {pct(p.marginRate)})
+              </span>
+              <span className="text-ink-2">
+                {" "}
+                · 매출 {krw(p.revenue)} &lt; 비용 {krw(p.cost)}.{" "}
+                {p.month ? `${sel}은 ${pct(p.month.marginRate)}로 ${p.month.margin >= 0 ? "흑자 전환" : "적자 지속"}.` : ""}
+              </span>
+            </p>
+          </div>
+        ))}
+        {d.segments.length > 1 && (
+          <div className="flex gap-2.5">
+            <span aria-hidden className="mt-0.5 text-base leading-none" style={{ color: "var(--warning)" }}>
+              ▲
+            </span>
+            <p>
+              <span className="font-semibold">
+                서비스 수익률: {d.segments
+                  .slice()
+                  .sort((a, b) => (b.marginRate ?? 0) - (a.marginRate ?? 0))
+                  .map((g) => `${segmentLabel(g.key)} ${pct(g.marginRate)}`)
+                  .join(" > ")}
+              </span>
+              <span className="text-ink-2">
+                {" "}
+                ({range} 누계).{" "}
+                {(() => {
+                  const low = d.segments.reduce((a, b) => ((b.marginRate ?? 0) < (a.marginRate ?? 0) ? b : a));
+                  return `${segmentLabel(low.key)}은 매출 비중 ${pct(low.revenueShare)}에 비해 이익 기여가 가장 작습니다.`;
+                })()}
+              </span>
+            </p>
+          </div>
+        )}
+        {d.index > 0 && (
+          <div className="flex gap-2.5">
+            <span aria-hidden className="mt-0.5 text-base leading-none" style={{ color: "var(--warning)" }}>
+              ▲
+            </span>
+            <p>
+              <span className="font-semibold">
+                {range} 중 {monthLabel(d.worst.point.period)} 원가율이 {pct(d.worst.point.cogsRatio)}로 가장 높음
+              </span>
+              <span className="text-ink-2">
+                {" "}
+                ({CUSTOMERS.map((c) => `${c} ${pct(d.byCustomer[c][d.worst.index]?.cogsRatio)}`).join(", ")})
+                .
+              </span>
+            </p>
+          </div>
+        )}
+      </div>
 
       {/* 월별 매출 */}
       <Card title="월별 매출" subtitle="업체별 누적 · 막대를 누르면 기준월이 바뀝니다">
@@ -267,11 +433,74 @@ export function Dashboard() {
         />
       </Card>
 
+      {/* 월별 서비스 매출 */}
+      <Card title="월별 서비스 매출" subtitle="서비스별 누적 · 막대를 누르면 기준월이 바뀝니다">
+        <Legend items={SEGMENTS.map((s) => ({ label: segmentLabel(s), color: SEG_COLOR(s) }))} />
+        <StackedColumnChart
+          ariaLabel="월별 서비스별 매출 누적 막대 차트"
+          labels={labels}
+          series={SEGMENTS.map((s) => ({
+            key: s,
+            label: segmentLabel(s),
+            color: SEG_COLOR(s),
+            values: d.bySegment[s].map((p) => p?.revenue ?? null),
+          }))}
+          unit="krw"
+          selected={d.index}
+          onSelect={select}
+        />
+      </Card>
+
+      {/* 서비스별 월별 수익률 */}
+      <Card title="서비스별 월별 수익률" subtitle="이익 ÷ 매출 · 점을 누르면 기준월이 바뀝니다">
+        <Legend items={SEGMENTS.map((s) => ({ label: segmentLabel(s), color: SEG_COLOR(s), line: true }))} />
+        <LineChart
+          ariaLabel="서비스별 월별 수익률 선 차트"
+          labels={labels}
+          series={SEGMENTS.map((s) => ({
+            key: s,
+            label: segmentLabel(s),
+            color: SEG_COLOR(s),
+            values: d.bySegment[s].map((p) => p?.grossMargin ?? null),
+          }))}
+          unit="pct"
+          selected={d.index}
+          onSelect={select}
+        />
+        <ul className="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
+          {SEGMENTS.map((s) => {
+            const cur = d.bySegment[s][d.index];
+            const prev = d.index > 0 ? d.bySegment[s][d.index - 1] : null;
+            const delta = diff(cur?.grossMargin, prev?.grossMargin);
+            return (
+              <li key={s} className="flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-2">
+                <span className="flex items-center gap-1.5">
+                  <span aria-hidden className="size-2.5 rounded-sm" style={{ background: SEG_COLOR(s) }} />
+                  {segmentLabel(s)}
+                </span>
+                <span className="text-right">
+                  <span className="font-semibold tabular-nums">{cur ? pct(cur.grossMargin) : "거래 없음"}</span>
+                  {cur && prev && (
+                    <span className="ml-1.5 text-xs">
+                      <Delta value={delta} text={signedPp(delta)} higherIsBetter />
+                    </span>
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-2 text-xs text-ink-2">
+          {sel} 기준{prevLabel ? ` · 증감은 ${prevLabel} 대비` : ""}
+        </p>
+        <Notes notes={NOTES.filter((n) => n.segment)} />
+      </Card>
+
       {/* 월별 수익률 */}
       <Card title="월별 수익률" subtitle="이익 ÷ 매출">
         <Legend
           items={[
-            ...CUSTOMERS.map((c) => ({ label: passLabel(c), color: COLOR[c], line: true })),
+            ...CUSTOMERS.map((c) => ({ label: c, color: COLOR[c], line: true })),
             { label: "전체", color: COLOR["전체"], line: true },
           ]}
         />
@@ -297,7 +526,7 @@ export function Dashboard() {
       <Card title="월별 일평균 이익" subtitle="이익 ÷ 운영일수 · 거래 시작 월도 같은 기준으로 비교">
         <Legend
           items={[
-            ...CUSTOMERS.map((c) => ({ label: passLabel(c), color: COLOR[c], line: true })),
+            ...CUSTOMERS.map((c) => ({ label: c, color: COLOR[c], line: true })),
             { label: "전체", color: COLOR["전체"], line: true },
           ]}
         />
@@ -356,7 +585,7 @@ export function Dashboard() {
           minWidth={820}
           head={["업체", "매출", "비용", "이익", "수익률", "원가율", "비용대비 수익률", "운영일수", "일평균 이익"]}
           rows={d.customers.map((c) => [
-            <Name key="n" color={COLOR[c.key]} name={c.key} note={isPassThrough(c.key) ? "대납료 포함" : undefined} />,
+            <Name key="n" color={COLOR[c.key]} name={c.key} />,
             krw(c.revenue),
             krw(c.cost),
             krw(c.margin),
@@ -407,8 +636,8 @@ export function Dashboard() {
       </Card>
 
       <footer className="px-1 pb-4 text-xs leading-relaxed text-ink-2">
-        출처: {SOURCE.replace(/^data\//, "")} · 금액은 부가세 포함 · HKC 비용에는 영세율 항목과 대납료가 포함되어 있어
-        HKC·전체 비율은 참고 지표입니다.
+        출처: {SOURCE.replace(/^data\//, "")} · 금액은 부가세 포함 기준 · 대납료(고객 대신 납부한 비용)는 마진과 무관하여
+        매출·비용에서 제외되어 있습니다.
       </footer>
     </main>
   );
@@ -450,6 +679,36 @@ function Delta({ value, text, higherIsBetter }: { value: number | null; text: st
       style={{ color: value === 0 ? "var(--text-secondary)" : good ? "var(--delta-good)" : "var(--delta-bad)" }}
     >
       <span aria-hidden>{up ? "▲" : "▼"}</span> {text}
+    </span>
+  );
+}
+
+/** 데이터 설명 주석 (data/finance-config.json의 notes) */
+function Notes({ notes }: { notes: { period: string; customer?: string; segment?: string; text: string }[] }) {
+  if (notes.length === 0) return null;
+  return (
+    <ul className="mt-2 space-y-0.5 text-xs">
+      {notes.map((n, i) => (
+        <li key={i}>
+          <span className="font-semibold">
+            ※ {monthLabel(n.period)}
+            {n.customer ? ` ${n.customer}` : ""}
+            {n.segment ? ` ${segmentLabel(n.segment)}` : ""}:
+          </span>{" "}
+          {n.text}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** 음수 금액은 ▼ + 빨간 글씨로 (색만으로 구분하지 않음) */
+function Signed({ value }: { value: number }) {
+  if (value >= 0) return <>{krw(value)}</>;
+  return (
+    <span className="font-semibold" style={{ color: "var(--delta-bad)" }}>
+      <span aria-hidden>▼ </span>
+      {krw(value)}
     </span>
   );
 }

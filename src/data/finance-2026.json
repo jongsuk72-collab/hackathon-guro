@@ -1,95 +1,257 @@
 {
   "source": "data/2026_Finance Report_Sample Pilot.xlsx",
   "vatIncluded": true,
-  "exportedAt": "2026-12-09T04:26:46.948Z",
+  "exportedAt": "2026-12-09T06:14:09.471Z",
   "startDates": {
     "BTL": "2026-08-11",
     "HKC": "2026-09-04"
   },
+  "notes": [
+    {
+      "period": "2026-10",
+      "customer": "HKC",
+      "segment": "warehouse",
+      "text": "9월 미정산분 반영에 따른 loss"
+    }
+  ],
   "records": [
     {
       "period": "2026-08",
       "kind": "revenue",
-      "amount": 1334520,
-      "customer": "BTL"
+      "amount": 818400,
+      "customer": "BTL",
+      "segment": "warehouse"
     },
     {
       "period": "2026-09",
       "kind": "revenue",
-      "amount": 3589850,
-      "customer": "BTL"
+      "amount": 2782450,
+      "customer": "BTL",
+      "segment": "warehouse"
     },
     {
       "period": "2026-10",
       "kind": "revenue",
-      "amount": 4466990,
-      "customer": "BTL"
+      "amount": 2536600,
+      "customer": "BTL",
+      "segment": "warehouse"
     },
     {
       "period": "2026-11",
       "kind": "revenue",
-      "amount": 6257790,
-      "customer": "BTL"
+      "amount": 3759250,
+      "customer": "BTL",
+      "segment": "warehouse"
+    },
+    {
+      "period": "2026-08",
+      "kind": "revenue",
+      "amount": 516120,
+      "customer": "BTL",
+      "segment": "carrier"
+    },
+    {
+      "period": "2026-09",
+      "kind": "revenue",
+      "amount": 807400,
+      "customer": "BTL",
+      "segment": "carrier"
+    },
+    {
+      "period": "2026-10",
+      "kind": "revenue",
+      "amount": 1930390,
+      "customer": "BTL",
+      "segment": "carrier"
+    },
+    {
+      "period": "2026-11",
+      "kind": "revenue",
+      "amount": 2498540,
+      "customer": "BTL",
+      "segment": "carrier"
     },
     {
       "period": "2026-08",
       "kind": "cogs",
-      "amount": 870650,
-      "customer": "BTL"
+      "amount": 421850,
+      "customer": "BTL",
+      "segment": "warehouse"
     },
     {
       "period": "2026-09",
       "kind": "cogs",
-      "amount": 2452780,
-      "customer": "BTL"
+      "amount": 1748780,
+      "customer": "BTL",
+      "segment": "warehouse"
     },
     {
       "period": "2026-10",
       "kind": "cogs",
-      "amount": 3702710,
-      "customer": "BTL"
+      "amount": 2024110,
+      "customer": "BTL",
+      "segment": "warehouse"
     },
     {
       "period": "2026-11",
       "kind": "cogs",
-      "amount": 4324540,
-      "customer": "BTL"
+      "amount": 2150940,
+      "customer": "BTL",
+      "segment": "warehouse"
     },
     {
-      "period": "2026-09",
-      "kind": "revenue",
-      "amount": 5624338,
-      "customer": "HKC"
-    },
-    {
-      "period": "2026-10",
-      "kind": "revenue",
-      "amount": 3303190,
-      "customer": "HKC"
-    },
-    {
-      "period": "2026-11",
-      "kind": "revenue",
-      "amount": 3537749,
-      "customer": "HKC"
+      "period": "2026-08",
+      "kind": "cogs",
+      "amount": 448800,
+      "customer": "BTL",
+      "segment": "carrier"
     },
     {
       "period": "2026-09",
       "kind": "cogs",
-      "amount": 3288532,
-      "customer": "HKC"
+      "amount": 704000,
+      "customer": "BTL",
+      "segment": "carrier"
     },
     {
       "period": "2026-10",
       "kind": "cogs",
-      "amount": 3021788,
-      "customer": "HKC"
+      "amount": 1678600,
+      "customer": "BTL",
+      "segment": "carrier"
     },
     {
       "period": "2026-11",
       "kind": "cogs",
-      "amount": 2558309,
-      "customer": "HKC"
+      "amount": 2173600,
+      "customer": "BTL",
+      "segment": "carrier"
+    },
+    {
+      "period": "2026-09",
+      "kind": "revenue",
+      "amount": 2129600,
+      "customer": "HKC",
+      "segment": "warehouse"
+    },
+    {
+      "period": "2026-10",
+      "kind": "revenue",
+      "amount": 1201200,
+      "customer": "HKC",
+      "segment": "warehouse"
+    },
+    {
+      "period": "2026-11",
+      "kind": "revenue",
+      "amount": 699600,
+      "customer": "HKC",
+      "segment": "warehouse"
+    },
+    {
+      "period": "2026-09",
+      "kind": "revenue",
+      "amount": 2048970,
+      "customer": "HKC",
+      "segment": "carrier"
+    },
+    {
+      "period": "2026-10",
+      "kind": "revenue",
+      "amount": 1947990,
+      "customer": "HKC",
+      "segment": "carrier"
+    },
+    {
+      "period": "2026-11",
+      "kind": "revenue",
+      "amount": 1790250,
+      "customer": "HKC",
+      "segment": "carrier"
+    },
+    {
+      "period": "2026-09",
+      "kind": "revenue",
+      "amount": 440000,
+      "customer": "HKC",
+      "segment": "customs"
+    },
+    {
+      "period": "2026-10",
+      "kind": "revenue",
+      "amount": 140000,
+      "customer": "HKC",
+      "segment": "customs"
+    },
+    {
+      "period": "2026-11",
+      "kind": "revenue",
+      "amount": 420000,
+      "customer": "HKC",
+      "segment": "customs"
+    },
+    {
+      "period": "2026-09",
+      "kind": "cogs",
+      "amount": 407264,
+      "customer": "HKC",
+      "segment": "warehouse"
+    },
+    {
+      "period": "2026-10",
+      "kind": "cogs",
+      "amount": 1349788,
+      "customer": "HKC",
+      "segment": "warehouse"
+    },
+    {
+      "period": "2026-11",
+      "kind": "cogs",
+      "amount": 334620,
+      "customer": "HKC",
+      "segment": "warehouse"
+    },
+    {
+      "period": "2026-09",
+      "kind": "cogs",
+      "amount": 1831500,
+      "customer": "HKC",
+      "segment": "carrier"
+    },
+    {
+      "period": "2026-10",
+      "kind": "cogs",
+      "amount": 1661000,
+      "customer": "HKC",
+      "segment": "carrier"
+    },
+    {
+      "period": "2026-11",
+      "kind": "cogs",
+      "amount": 1538790,
+      "customer": "HKC",
+      "segment": "carrier"
+    },
+    {
+      "period": "2026-09",
+      "kind": "cogs",
+      "amount": 88000,
+      "customer": "HKC",
+      "segment": "customs"
+    },
+    {
+      "period": "2026-10",
+      "kind": "cogs",
+      "amount": 22000,
+      "customer": "HKC",
+      "segment": "customs"
+    },
+    {
+      "period": "2026-11",
+      "kind": "cogs",
+      "amount": 99000,
+      "customer": "HKC",
+      "segment": "customs"
     }
   ]
 }
