@@ -6,7 +6,11 @@ export const KPI_CATALOG: KpiDefinition[] = [
   { id: "grossProfit", label: "매출총이익", group: "profitability", unit: "currency", formula: "매출 − 매출원가", higherIsBetter: true, charts: ["card", "bar"] },
   { id: "grossMargin", label: "매출총이익률", group: "profitability", unit: "percent", formula: "(매출 − 매출원가) ÷ 매출", higherIsBetter: true, charts: ["line"] },
   { id: "operatingProfit", label: "영업이익", group: "profitability", unit: "currency", formula: "매출 − 매출원가 − 판관비", higherIsBetter: true, charts: ["card", "bar"] },
-  { id: "operatingMargin", label: "영업이익률", group: "profitability", unit: "percent", formula: "영업이익 ÷ 매출", higherIsBetter: true, charts: ["card", "line"] },
+  { id: "operatingMargin", label: "영업마진율", group: "profitability", unit: "percent", formula: "(매출 − 비용 − 판관비) ÷ 매출", higherIsBetter: true, charts: ["card", "line"] },
+  { id: "returnOnCost", label: "비용대비 수익률", group: "profitability", unit: "percent", formula: "이익 ÷ 비용(직접비)", higherIsBetter: true, charts: ["card", "line"] },
+  { id: "dailyProfit", label: "일평균 이익 (일별 수익)", group: "profitability", unit: "currency", formula: "이익 ÷ 운영일수", higherIsBetter: true, charts: ["card", "line"] },
+  { id: "dailyRevenue", label: "일평균 매출", group: "growth", unit: "currency", formula: "매출 ÷ 운영일수", higherIsBetter: true, charts: ["card"] },
+  { id: "operatingDays", label: "운영일수", group: "growth", unit: "days", formula: "거래 시작일 ~ 해당 월 말일 달력 일수 (데이터 있는 달)", higherIsBetter: true, charts: ["card"] },
   // 원가·비용
   { id: "cogsRatio", label: "원가율", group: "cost", unit: "percent", formula: "매출원가 ÷ 매출", higherIsBetter: false, charts: ["line"] },
   { id: "sgaRatio", label: "판관비율", group: "cost", unit: "percent", formula: "판관비 ÷ 매출", higherIsBetter: false, charts: ["line"] },

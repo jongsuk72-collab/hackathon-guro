@@ -115,11 +115,11 @@ function YAxis({ ticks, y, innerW, format }: { ticks: number[]; y: (v: number) =
   );
 }
 
-function XLabels({ labels, cx }: { labels: string[]; cx: (i: number) => number }) {
+function XLabels({ labels, cx, selected }: { labels: string[]; cx: (i: number) => number; selected?: number }) {
   return (
     <g>
       {labels.map((l, i) => (
-        <text key={l} x={cx(i)} y={HEIGHT - 8} textAnchor="middle" fontSize={11} fill="var(--text-secondary)">
+        <text key={l} x={cx(i)} y={HEIGHT - 8} textAnchor="middle" fontSize={11} fontWeight={i === selected ? 700 : 400} fill={i === selected ? "var(--text-primary)" : "var(--text-secondary)"}>
           {l}
         </text>
       ))}
@@ -134,11 +134,17 @@ export function StackedColumnChart({
   series,
   unit,
   ariaLabel,
+  selected,
+  onSelect,
 }: {
   labels: string[];
   series: Series[];
   unit: Unit;
   ariaLabel: string;
+  /** 강조할 월 인덱스 */
+  selected?: number;
+  /** 막대·점 클릭 시 월 선택 */
+  onSelect?: (index: number) => void;
 }) {
   const { format, axis: formatAxis } = FORMATS[unit];
   const [ref, width] = useWidth<HTMLDivElement>();
@@ -165,7 +171,7 @@ export function StackedColumnChart({
             const present = series.map((s) => s.values[i] ?? 0);
             const topIdx = present.findLastIndex((v) => v > 0);
             return (
-              <g key={i} opacity={hover == null || hover === i ? 1 : 0.45}>
+              <g key={i} opacity={(hover ?? selected) == null || (hover ?? selected) === i ? 1 : 0.45}>
                 {series.map((s, si) => {
                   const v = present[si];
                   if (v <= 0) return null;
@@ -192,7 +198,7 @@ export function StackedColumnChart({
               </g>
             );
           })}
-          <XLabels labels={labels} cx={cx} />
+          <XLabels labels={labels} cx={cx} selected={selected} />
           {/* 히트 영역: 막대보다 넓은 밴드 전체 */}
           {labels.map((_, i) => (
             <rect
@@ -204,6 +210,8 @@ export function StackedColumnChart({
               fill="transparent"
               onPointerEnter={() => setHover(i)}
               onPointerDown={() => setHover(i)}
+              onClick={() => onSelect?.(i)}
+              style={onSelect ? { cursor: "pointer" } : undefined}
             />
           ))}
         </svg>
@@ -230,11 +238,17 @@ export function LineChart({
   series,
   unit,
   ariaLabel,
+  selected,
+  onSelect,
 }: {
   labels: string[];
   series: Series[];
   unit: Unit;
   ariaLabel: string;
+  /** 강조할 월 인덱스 */
+  selected?: number;
+  /** 막대·점 클릭 시 월 선택 */
+  onSelect?: (index: number) => void;
 }) {
   const { format, axis: formatAxis } = FORMATS[unit];
   const [ref, width] = useWidth<HTMLDivElement>();
@@ -268,6 +282,9 @@ export function LineChart({
       {width > 0 && (
         <svg width={width} height={HEIGHT} role="img" aria-label={ariaLabel}>
           <YAxis ticks={ticks} y={y} innerW={innerW} format={formatAxis} />
+          {selected != null && (
+            <rect x={PAD.left + band * selected} y={PAD.top} width={band} height={innerH} fill="var(--grid)" opacity={0.6} />
+          )}
           {hover != null && (
             <line x1={cx(hover)} x2={cx(hover)} y1={PAD.top} y2={PAD.top + innerH} stroke="var(--axis)" strokeWidth={1} />
           )}
@@ -289,7 +306,7 @@ export function LineChart({
               )}
             </g>
           ))}
-          <XLabels labels={labels} cx={cx} />
+          <XLabels labels={labels} cx={cx} selected={selected} />
           {labels.map((_, i) => (
             <rect
               key={i}
@@ -300,6 +317,8 @@ export function LineChart({
               fill="transparent"
               onPointerEnter={() => setHover(i)}
               onPointerDown={() => setHover(i)}
+              onClick={() => onSelect?.(i)}
+              style={onSelect ? { cursor: "pointer" } : undefined}
             />
           ))}
         </svg>

@@ -1,32 +1,54 @@
 @import "tailwindcss";
 
-/* 시각화 토큰 (dataviz 기본 팔레트, light/dark 각각 검증) */
+/*
+ * 새온로지스 브랜드 (data/reference Color.png): 남색 #011741 · 금빛 주황 #E49B1A
+ * 배경은 두 색을 톤 다운해 사용하고, 차트가 놓이는 카드 표면은 검증된 중립색을 유지한다.
+ * 시각화 토큰은 dataviz 기본 팔레트 (light: #ffffff, dark: #101b34 표면에서 검증)
+ */
 :root {
   color-scheme: light;
-  --page: #f9f9f9;
+  --brand-navy: #011741;
+  --brand-gold: #e49b1a;
+
+  --page: #eef1f6;
+  --page-bg: linear-gradient(180deg, #e3e9f3 0%, #edf0f6 30%, #f4f1ec 70%, #f8eedf 100%);
+  --nav-bg: rgba(237, 240, 246, 0.82);
+  --header-bg: linear-gradient(135deg, #0b2150 0%, #17306a 60%, #233a6e 100%);
+  --header-ink: #ffffff;
+  --header-ink-2: #b9c4da;
+  --active-bg: var(--brand-navy);
+  --active-ink: #ffffff;
+
   --surface-1: #ffffff;
   --text-primary: #191919;
-  --text-secondary: #666666;
-  --grid: #e7e7e7;
-  --axis: #c2c2c2;
-  --border: rgba(11, 11, 11, 0.1);
+  --text-secondary: #5b6478;
+  --grid: #e7e9ef;
+  --axis: #c2c7d2;
+  --border: rgba(1, 23, 65, 0.1);
   --series-1: #257de0; /* BTL */
   --series-2: #f47230; /* HKC */
   --series-3: #00b894; /* 전체 */
   --delta-good: #006c10;
   --delta-bad: #dc3c3d;
-  --warning: #fbb315;
+  --warning: var(--brand-gold);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --page: #0b0b0b;
-    --surface-1: #191919;
-    --text-primary: #efefef;
-    --text-secondary: #9c9c9c;
-    --grid: #303030;
-    --axis: #474747;
+    --page: #0a1530;
+    --page-bg: linear-gradient(180deg, #0c1c42 0%, #08132d 35%, #0b1428 75%, #1a160f 100%);
+    --nav-bg: rgba(10, 21, 48, 0.82);
+    --header-bg: linear-gradient(135deg, #0f2558 0%, #132d63 60%, #1b3569 100%);
+    --header-ink-2: #b9c4da;
+    --active-bg: var(--brand-gold);
+    --active-ink: var(--brand-navy);
+
+    --surface-1: #101b34;
+    --text-primary: #eef1f7;
+    --text-secondary: #a3adc4;
+    --grid: #22304d;
+    --axis: #3b4a69;
     --border: rgba(255, 255, 255, 0.1);
     --series-1: #338ced;
     --series-2: #e76624;
@@ -42,11 +64,14 @@
   --color-ink: var(--text-primary);
   --color-ink-2: var(--text-secondary);
   --color-line: var(--border);
+  --color-brand-navy: var(--brand-navy);
+  --color-brand-gold: var(--brand-gold);
   --font-sans: system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 }
 
 body {
-  background: var(--page);
+  background: var(--page-bg);
+  background-color: var(--page);
   color: var(--text-primary);
   font-family: var(--font-sans);
   word-break: keep-all;

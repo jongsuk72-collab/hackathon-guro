@@ -28,8 +28,10 @@ ws.getRow(1).eachCell((cell, col) => {
   if (m) monthCols.push({ col, period: `${YEAR}-${String(m).padStart(2, "0")}` });
 });
 
-// A열 업체명 + B열 Sales/Expense
+// A열 업체명 + B열 Sales/Expense, 추가 KPI 블록의 입력값(거래 시작일·판관비)
 const records = [];
+const startDates = {};
+const toDate = (v) => (v instanceof Date ? v.toISOString().slice(0, 10) : null);
 let customer = null;
 ws.eachRow((row, r) => {
   if (r === 1) return;
@@ -37,6 +39,19 @@ ws.eachRow((row, r) => {
   if (typeof a === "string" && a.trim()) customer = a.trim();
   const label = String(row.getCell(2).value ?? "").trim();
   if (label === "KPI" || String(a ?? "").startsWith("KPI")) customer = null;
+  if (label.startsWith("거래 시작일") && customer) {
+    const d = toDate(row.getCell(3).value);
+    if (d) startDates[customer] = d;
+    return;
+  }
+  if (label.startsWith("판관비")) {
+    // 업체에 배분되지 않는 공통비 → customer 없는 sga 레코드
+    for (const { col, period } of monthCols) {
+      const amount = val(row.getCell(col));
+      if (amount) records.push({ period, kind: "sga", amount: Math.round(amount), category: "판관비·공통비" });
+    }
+    return;
+  }
   const kind = label === "Sales" ? "revenue" : label === "Expense" ? "cogs" : null;
   if (!customer || !kind) return;
   for (const { col, period } of monthCols) {
@@ -48,6 +63,6 @@ ws.eachRow((row, r) => {
 
 writeFileSync(
   OUT,
-  JSON.stringify({ source: SRC, vatIncluded: true, exportedAt: new Date().toISOString(), records }, null, 2) + "\n",
+  JSON.stringify({ source: SRC, vatIncluded: true, exportedAt: new Date().toISOString(), startDates, records }, null, 2) + "\n",
 );
-console.log(`${records.length} records → ${OUT}`);
+console.log(`${records.length} records, startDates ${JSON.stringify(startDates)} → ${OUT}`);
