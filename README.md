@@ -6,11 +6,13 @@ Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind CSS v4 · Pr
 
 ```bash
 npm install                 # postinstall에서 prisma generate 자동 실행
-cp .env.example .env        # DATABASE_URL 설정
-npm run db:migrate          # 마이그레이션 적용 (dev.db 생성)
-npm run db:seed             # 예시 데이터 입력
 npm run dev                 # http://localhost:3000
 ```
+
+> 현재 앱은 DB를 사용하지 않으므로 환경변수 없이 빌드·배포됩니다.
+> Prisma는 설치·설정만 되어 있고, DB가 필요해지면 아래 순서로 활성화하세요:
+> `cp .env.example .env` → `npm run db:migrate` → `npm run db:seed`
+> (배포 환경에서는 SQLite 파일 대신 Postgres 등 호스팅 DB를 사용해야 합니다.)
 
 ## 스크립트
 
