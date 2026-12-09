@@ -1,0 +1,91 @@
+{
+  "source": "data/2026_Finance Report_Sample Pilot.xlsx",
+  "vatIncluded": true,
+  "exportedAt": "2026-12-09T03:18:47.301Z",
+  "records": [
+    {
+      "period": "2026-08",
+      "kind": "revenue",
+      "amount": 1334520,
+      "customer": "BTL"
+    },
+    {
+      "period": "2026-09",
+      "kind": "revenue",
+      "amount": 3589850,
+      "customer": "BTL"
+    },
+    {
+      "period": "2026-10",
+      "kind": "revenue",
+      "amount": 4466990,
+      "customer": "BTL"
+    },
+    {
+      "period": "2026-11",
+      "kind": "revenue",
+      "amount": 6257790,
+      "customer": "BTL"
+    },
+    {
+      "period": "2026-08",
+      "kind": "cogs",
+      "amount": 870650,
+      "customer": "BTL"
+    },
+    {
+      "period": "2026-09",
+      "kind": "cogs",
+      "amount": 2452780,
+      "customer": "BTL"
+    },
+    {
+      "period": "2026-10",
+      "kind": "cogs",
+      "amount": 3702710,
+      "customer": "BTL"
+    },
+    {
+      "period": "2026-11",
+      "kind": "cogs",
+      "amount": 4324540,
+      "customer": "BTL"
+    },
+    {
+      "period": "2026-09",
+      "kind": "revenue",
+      "amount": 5624338,
+      "customer": "HKC"
+    },
+    {
+      "period": "2026-10",
+      "kind": "revenue",
+      "amount": 3303190,
+      "customer": "HKC"
+    },
+    {
+      "period": "2026-11",
+      "kind": "revenue",
+      "amount": 3537749,
+      "customer": "HKC"
+    },
+    {
+      "period": "2026-09",
+      "kind": "cogs",
+      "amount": 3288532,
+      "customer": "HKC"
+    },
+    {
+      "period": "2026-10",
+      "kind": "cogs",
+      "amount": 3021788,
+      "customer": "HKC"
+    },
+    {
+      "period": "2026-11",
+      "kind": "cogs",
+      "amount": 2558309,
+      "customer": "HKC"
+    }
+  ]
+}
